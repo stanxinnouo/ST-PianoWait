@@ -28,14 +28,15 @@
   --pn-accent: #367364;
   font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   position: fixed;
-  left: auto;
-  top: auto;
-  right: 10px;
-  bottom: 68px;
-  z-index: 9998;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  z-index: 2147483000;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #${ROOT_ID} * { box-sizing: border-box; }
@@ -55,13 +56,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   transition: transform .15s ease, box-shadow .15s ease;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
-#${ROOT_ID} .pn-fab:active { cursor: grabbing; transform: scale(0.94); }
+#${ROOT_ID} .pn-fab:active { transform: scale(0.94); }
 #${ROOT_ID} .pn-fab svg { display: block; filter: drop-shadow(0 1px 1px rgba(255,255,255,0.85)); pointer-events: none; }
 
 #${ROOT_ID} .pn-fab.pn-pulse svg {
@@ -89,15 +90,14 @@
   padding: 8px 9px 9px;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  transform-origin: center bottom;
   transition: opacity .2s ease, transform .2s ease;
   scrollbar-width: thin;
 }
 #${ROOT_ID}.pn-collapsed .pn-panel {
   opacity: 0;
-  transform: translateY(8px) scale(0.95);
+  transform: scale(0.95);
   pointer-events: none;
-  display: none;
+  display: none !important;
 }
 
 #${ROOT_ID} .pn-top {
@@ -365,7 +365,7 @@
     document.head.appendChild(st);
   }
 
-  // ===== 状态先声明，避免 TDZ 报错 =====
+  // ===== 状态先声明 =====
   const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
   const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   const PRESETS = [
@@ -400,240 +400,241 @@
     return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
   }
 
-  // ==================== 音色引擎 ====================
+  // ==================== 音频引擎（确保移动端真正解锁发声） ====================
   let audioCtx = null;
   let masterGain = null;
-  let brightShelf = null;
-  let comp = null;
-  let convolver = null;
-  let wetGain = null;
-  let dryGain = null;
   let sustainOn = false;
-  let volume = 0.72;
+  let volume = 0.85;
 
   const allVoices = new Map();
   const sustainedVoices = new Set();
 
   function ensureAudio() {
-    if (audioCtx) {
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    audioCtx = new AC();
-
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = volume;
-
-    brightShelf = audioCtx.createBiquadFilter();
-    brightShelf.type = "highshelf";
-    brightShelf.frequency.value = 2600;
-    brightShelf.gain.value = 4.2;
-
-    comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 18;
-    comp.ratio.value = 2.8;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.16;
-
-    convolver = audioCtx.createConvolver();
-    const len = Math.floor(audioCtx.sampleRate * 2.1);
-    const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        const t = i / len;
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.4) * 0.32;
+    try {
+      if (audioCtx) {
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
       }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = volume;
+      masterGain.connect(audioCtx.destination);
+
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
     }
-    convolver.buffer = buf;
-
-    dryGain = audioCtx.createGain();
-    dryGain.gain.value = 0.88;
-    wetGain = audioCtx.createGain();
-    wetGain.gain.value = 0.24;
-
-    masterGain.connect(brightShelf);
-    brightShelf.connect(comp);
-
-    comp.connect(dryGain);
-    dryGain.connect(audioCtx.destination);
-
-    comp.connect(convolver);
-    convolver.connect(wetGain);
-    wetGain.connect(audioCtx.destination);
-
-    return audioCtx;
   }
+
+  // 全局首次触摸/点击解锁音频
+  function unlockAudioOnGesture() {
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+  }
+  document.addEventListener("touchend", unlockAudioOnGesture, { passive: true });
+  document.addEventListener("click", unlockAudioOnGesture, { passive: true });
 
   function midiToFreq(midi) {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
+  // 等 context running 后再排音符，避免挂起时排程失效
   function playNoteRaw(midi, velocity = 0.86) {
     const ctx = ensureAudio();
     if (!ctx) return;
     if (midi < 21 || midi > 108) return;
 
-    if (allVoices.has(midi)) {
-      try { allVoices.get(midi).stop(true); } catch (e) {}
-      allVoices.delete(midi);
+    const trigger = () => schedulePianoVoice(ctx, midi, velocity);
+
+    if (ctx.state === "running") {
+      trigger();
+    } else {
+      ctx.resume().then(() => {
+        if (ctx.state === "running") trigger();
+      }).catch(() => {});
     }
-    sustainedVoices.delete(midi);
+  }
 
-    const now = ctx.currentTime;
-    const freq = midiToFreq(midi);
-    const vel = Math.max(0.12, Math.min(1, velocity));
-
-    const outGain = ctx.createGain();
-    outGain.gain.setValueAtTime(0.0001, now);
-    outGain.gain.linearRampToValueAtTime(0.92 * vel, now + 0.004);
-
-    const dur = Math.max(0.9, 4.2 - (midi - 21) * 0.028);
-    outGain.gain.exponentialRampToValueAtTime(0.34 * vel, now + dur * 0.28);
-    outGain.gain.exponentialRampToValueAtTime(0.06 * vel, now + dur);
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    const startCut = Math.min(17500, Math.max(6800, freq * 16 + 2200));
-    const endCut = Math.min(9000, Math.max(1900, freq * 5.2 + 600));
-    lp.frequency.setValueAtTime(startCut, now);
-    lp.frequency.exponentialRampToValueAtTime(endCut, now + dur * 0.65);
-    lp.Q.value = 0.55;
-
-    const hp = ctx.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = Math.max(30, freq * 0.42);
-
-    const nodesToStop = [];
-
-    const detunes = [-3.2, 0.4, 3.8];
-    const mainTypes = ["triangle", "sine", "triangle"];
-    const mainGains = [0.42, 0.46, 0.28];
-    detunes.forEach((det, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = mainTypes[idx];
-      osc.frequency.setValueAtTime(freq, now);
-      osc.detune.setValueAtTime(det, now);
-      const g = ctx.createGain();
-      g.gain.value = mainGains[idx];
-      osc.connect(g);
-      g.connect(lp);
-      osc.start(now);
-      nodesToStop.push(osc);
-    });
-
-    const partials = [
-      { m: 2, g: 0.26, det: 2.2, d: 0.55 },
-      { m: 3, g: 0.18, det: -1.6, d: 0.42 },
-      { m: 4, g: 0.12, det: 1.8, d: 0.30 },
-      { m: 5, g: 0.08, det: -2.4, d: 0.22 },
-      { m: 6, g: 0.055, det: 1.2, d: 0.16 },
-      { m: 8, g: 0.035, det: -1.0, d: 0.11 }
-    ];
-    partials.forEach(p => {
-      const f = freq * p.m;
-      if (f > 18500) return;
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(f, now);
-      osc.detune.setValueAtTime(p.det, now);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(p.g * (0.7 + vel * 0.5), now + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.08, p.d * (1.8 - (midi - 21) * 0.008)));
-      osc.connect(g);
-      g.connect(lp);
-      osc.start(now);
-      osc.stop(now + Math.max(0.12, p.d * 2.2));
-    });
-
+  function schedulePianoVoice(ctx, midi, velocity = 0.86) {
     try {
-      const carrier = ctx.createOscillator();
-      const mod = ctx.createOscillator();
-      const modGain = ctx.createGain();
-      const fmGain = ctx.createGain();
+      if (allVoices.has(midi)) {
+        try { allVoices.get(midi).stop(true); } catch (e) {}
+        allVoices.delete(midi);
+      }
+      sustainedVoices.delete(midi);
 
-      carrier.type = "sine";
-      mod.type = "sine";
-      carrier.frequency.setValueAtTime(freq * 2, now);
-      mod.frequency.setValueAtTime(freq * 3.01, now);
+      const now = ctx.currentTime + 0.005;
+      const freq = midiToFreq(midi);
+      const vel = Math.max(0.2, Math.min(1, velocity));
 
-      modGain.gain.setValueAtTime(freq * 1.45, now);
-      modGain.gain.exponentialRampToValueAtTime(1, now + 0.055);
+      const outGain = ctx.createGain();
+      outGain.gain.setValueAtTime(0.0001, now);
+      outGain.gain.linearRampToValueAtTime(0.95 * vel, now + 0.005);
 
-      fmGain.gain.setValueAtTime(0.20 * vel, now);
-      fmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      const dur = Math.max(0.85, 4.0 - (midi - 21) * 0.028);
+      outGain.gain.exponentialRampToValueAtTime(0.32 * vel, now + dur * 0.3);
+      outGain.gain.exponentialRampToValueAtTime(0.08 * vel, now + dur);
 
-      mod.connect(modGain);
-      modGain.connect(carrier.frequency);
-      carrier.connect(fmGain);
-      fmGain.connect(lp);
+      // 明亮钢琴感：起音高切，衰减自然保留高频
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      const startCut = Math.min(17500, Math.max(7500, freq * 15 + 2600));
+      const endCut = Math.min(10500, Math.max(2400, freq * 6.5 + 900));
+      lp.frequency.setValueAtTime(startCut, now);
+      lp.frequency.exponentialRampToValueAtTime(endCut, now + dur * 0.65);
+      lp.Q.value = 0.5;
 
-      carrier.start(now);
-      mod.start(now);
-      carrier.stop(now + 0.11);
-      mod.stop(now + 0.11);
-    } catch (e) {}
+      const nodesToStop = [];
 
-    const noiseLen = Math.floor(ctx.sampleRate * 0.024);
-    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
-    const nd = noiseBuf.getChannelData(0);
-    for (let i = 0; i < noiseLen; i++) {
-      nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / noiseLen, 1.4);
-    }
-    const noiseSrc = ctx.createBufferSource();
-    noiseSrc.buffer = noiseBuf;
-    const noiseBP = ctx.createBiquadFilter();
-    noiseBP.type = "bandpass";
-    noiseBP.frequency.value = Math.min(6500, Math.max(1400, freq * 4.5));
-    noiseBP.Q.value = 1.1;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.14 * vel, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+      // 三根主弦微失谐
+      const detunes = [-3.0, 0.4, 3.6];
+      const mainTypes = ["triangle", "sine", "triangle"];
+      const mainGains = [0.45, 0.5, 0.28];
+      detunes.forEach((det, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = mainTypes[idx];
+        osc.frequency.setValueAtTime(freq, now);
+        osc.detune.setValueAtTime(det, now);
+        const g = ctx.createGain();
+        g.gain.value = mainGains[idx];
+        osc.connect(g);
+        g.connect(lp);
+        osc.start(now);
+        nodesToStop.push(osc);
+      });
 
-    noiseSrc.connect(noiseBP);
-    noiseBP.connect(noiseGain);
-    noiseGain.connect(lp);
-    noiseSrc.start(now);
+      // 亮泛音
+      const partials = [
+        { m: 2, g: 0.28, det: 2.0, d: 0.55 },
+        { m: 3, g: 0.20, det: -1.5, d: 0.42 },
+        { m: 4, g: 0.14, det: 1.7, d: 0.30 },
+        { m: 5, g: 0.09, det: -2.2, d: 0.22 },
+        { m: 6, g: 0.06, det: 1.2, d: 0.16 },
+        { m: 8, g: 0.04, det: -1.0, d: 0.11 }
+      ];
+      partials.forEach(p => {
+        const f = freq * p.m;
+        if (f > 18500) return;
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, now);
+        osc.detune.setValueAtTime(p.det, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(p.g * (0.75 + vel * 0.45), now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.09, p.d * (1.8 - (midi - 21) * 0.008)));
+        osc.connect(g);
+        g.connect(lp);
+        osc.start(now);
+        osc.stop(now + Math.max(0.14, p.d * 2.2));
+      });
 
-    lp.connect(hp);
-    hp.connect(outGain);
-    outGain.connect(masterGain);
-
-    if (ctx.createStereoPanner) {
+      // 锤击清脆起音
       try {
-        const pan = ctx.createStereoPanner();
-        pan.pan.value = Math.max(-0.28, Math.min(0.28, (midi - 64) / 90));
-        outGain.disconnect();
-        outGain.connect(pan);
-        pan.connect(masterGain);
-      } catch (e) {}
-    }
+        const carrier = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modGain = ctx.createGain();
+        const fmGain = ctx.createGain();
 
-    let stopped = false;
-    const stop = (immediate = false) => {
-      if (stopped) return;
-      stopped = true;
-      const t = ctx.currentTime;
-      const rel = immediate ? 0.03 : (sustainOn ? 0.42 : 0.16);
+        carrier.type = "sine";
+        mod.type = "sine";
+        carrier.frequency.setValueAtTime(freq * 2, now);
+        mod.frequency.setValueAtTime(freq * 3.01, now);
+
+        modGain.gain.setValueAtTime(freq * 1.4, now);
+        modGain.gain.exponentialRampToValueAtTime(1, now + 0.05);
+
+        fmGain.gain.setValueAtTime(0.22 * vel, now);
+        fmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+        mod.connect(modGain);
+        modGain.connect(carrier.frequency);
+        carrier.connect(fmGain);
+        fmGain.connect(lp);
+
+        carrier.start(now);
+        mod.start(now);
+        carrier.stop(now + 0.12);
+        mod.stop(now + 0.12);
+      } catch (e) {}
+
+      // 击弦瞬态噪声
       try {
-        outGain.gain.cancelScheduledValues(t);
-        outGain.gain.setValueAtTime(Math.max(0.0001, outGain.gain.value), t);
-        outGain.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-      } catch (e) {}
-      setTimeout(() => {
-        nodesToStop.forEach(o => { try { o.stop(); } catch (e) {} });
-        try { noiseSrc.stop(); } catch (e) {}
-        try { outGain.disconnect(); lp.disconnect(); hp.disconnect(); } catch (e) {}
-      }, rel * 1000 + 90);
-    };
+        const noiseLen = Math.floor(ctx.sampleRate * 0.022);
+        const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+        const nd = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+          nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / noiseLen, 1.4);
+        }
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = noiseBuf;
+        const noiseBP = ctx.createBiquadFilter();
+        noiseBP.type = "bandpass";
+        noiseBP.frequency.value = Math.min(6500, Math.max(1500, freq * 4.5));
+        noiseBP.Q.value = 1.0;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.15 * vel, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
 
-    const voice = { stop };
-    allVoices.set(midi, voice);
-    return voice;
+        noiseSrc.connect(noiseBP);
+        noiseBP.connect(noiseGain);
+        noiseGain.connect(lp);
+        noiseSrc.start(now);
+      } catch (e) {}
+
+      // 简单但立体的空间延音（避免移动 WebView 不支持 Convolver 导致无声）
+      try {
+        const delay = ctx.createDelay(0.6);
+        delay.delayTime.value = 0.085;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.26;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.22;
+
+        lp.connect(outGain);
+        outGain.connect(masterGain);
+        outGain.connect(delay);
+        delay.connect(fb);
+        fb.connect(delay);
+        delay.connect(wet);
+        wet.connect(masterGain);
+      } catch (e) {
+        try { lp.connect(outGain); outGain.connect(masterGain); } catch (err) {}
+      }
+
+      let stopped = false;
+      const stop = (immediate = false) => {
+        if (stopped) return;
+        stopped = true;
+        const t = ctx.currentTime;
+        const rel = immediate ? 0.03 : (sustainOn ? 0.42 : 0.16);
+        try {
+          outGain.gain.cancelScheduledValues(t);
+          outGain.gain.setValueAtTime(Math.max(0.0001, outGain.gain.value), t);
+          outGain.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+        } catch (e) {}
+        setTimeout(() => {
+          nodesToStop.forEach(o => { try { o.stop(); } catch (e) {} });
+          try { outGain.disconnect(); lp.disconnect(); } catch (e) {}
+        }, rel * 1000 + 90);
+      };
+
+      const voice = { stop };
+      allVoices.set(midi, voice);
+      return voice;
+    } catch (e) {
+      return null;
+    }
   }
 
   function releaseNote(midi) {
@@ -709,7 +710,7 @@
       <div class="pn-bottom">
         <div class="pn-vol">
           <span>音量</span>
-          <input type="range" id="pn-vol-range" min="0" max="1" step="0.01" value="0.72">
+          <input type="range" id="pn-vol-range" min="0" max="1" step="0.01" value="0.85">
         </div>
         <button class="pn-pedal" id="pn-pedal-btn">延音</button>
       </div>
@@ -735,8 +736,8 @@
   const trackInfo = root.querySelector("#pn-track-info");
   const targetNotesEl = root.querySelector("#pn-target-notes");
 
-  // ==================== 可拖动青苹果按钮 ====================
-  const POS_KEY = "st-piano-fab-pos-v2";
+  // ==================== 位置记忆 + 面板永远夹在屏内 ====================
+  const POS_KEY = "st-piano-fab-pos-v4";
 
   function clampPos(left, top) {
     const size = 50;
@@ -752,8 +753,6 @@
     const p = clampPos(left, top);
     root.style.left = p.left + "px";
     root.style.top = p.top + "px";
-    root.style.right = "auto";
-    root.style.bottom = "auto";
   }
 
   (function restorePos() {
@@ -764,7 +763,7 @@
         return;
       }
     } catch (e) {}
-    applyRootPos(window.innerWidth - 62, window.innerHeight - 120);
+    applyRootPos(window.innerWidth - 62, window.innerHeight - 150);
   })();
 
   window.addEventListener("resize", () => {
@@ -773,12 +772,56 @@
     updatePanelPlacement();
   });
 
+  // 关键修复：把面板绝对坐标夹在屏幕 4 边内，不管苹果放哪都能打开在屏内
+  function updatePanelPlacement() {
+    if (root.classList.contains("pn-collapsed")) return;
+    try {
+      const r = root.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const panelW = Math.min(382, vw - 14);
+      const panelH = Math.min(panel.scrollHeight || 420, vh * 0.85, 620);
+
+      let absLeft = r.left;
+      if (r.left + panelW > vw - 6) {
+        absLeft = r.right - panelW;
+      }
+      absLeft = Math.max(7, Math.min(vw - panelW - 7, absLeft));
+
+      let absTop = r.top - panelH - 10;
+      if (absTop < 8) {
+        absTop = r.bottom + 10;
+      }
+      if (absTop + panelH > vh - 8) {
+        absTop = vh - panelH - 8;
+      }
+      absTop = Math.max(8, absTop);
+
+      panel.style.left = `${absLeft - r.left}px`;
+      panel.style.top = `${absTop - r.top}px`;
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+    } catch (e) {}
+  }
+
+  function setCollapsed(collapsed) {
+    root.classList.toggle("pn-collapsed", collapsed);
+    if (!collapsed) {
+      try { unlockAudioOnGesture(); } catch (e) {}
+      requestAnimationFrame(() => {
+        updatePanelPlacement();
+        setTimeout(updatePanelPlacement, 60);
+      });
+    }
+  }
+
+  // ==================== 轻点打开 + 拖动移动（不互相吞） ====================
   let dragState = null;
+  let suppressClick = false;
 
   fab.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
     e.stopPropagation();
-    ensureAudio();
+    try { unlockAudioOnGesture(); } catch (err) {}
     const rect = root.getBoundingClientRect();
     dragState = {
       pointerId: e.pointerId,
@@ -788,21 +831,22 @@
       origTop: rect.top,
       moved: false
     };
-    try { fab.setPointerCapture(e.pointerId); } catch (err) {}
   });
 
-  fab.addEventListener("pointermove", (e) => {
+  window.addEventListener("pointermove", (e) => {
     if (!dragState || dragState.pointerId !== e.pointerId) return;
     const dx = e.clientX - dragState.startX;
     const dy = e.clientY - dragState.startY;
-    if (Math.hypot(dx, dy) > 6) dragState.moved = true;
+    if (!dragState.moved && Math.hypot(dx, dy) > 7) {
+      dragState.moved = true;
+    }
     if (dragState.moved) {
       applyRootPos(dragState.origLeft + dx, dragState.origTop + dy);
       updatePanelPlacement();
     }
-  });
+  }, { passive: true });
 
-  function endDrag(e) {
+  window.addEventListener("pointerup", (e) => {
     if (!dragState || dragState.pointerId !== e.pointerId) return;
     const moved = dragState.moved;
     dragState = null;
@@ -811,53 +855,30 @@
     try { localStorage.setItem(POS_KEY, JSON.stringify({ left: r.left, top: r.top })); } catch (err) {}
 
     if (!moved) {
-      setCollapsed(!root.classList.contains("pn-collapsed"));
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 350);
+      const collapsed = root.classList.contains("pn-collapsed");
+      setCollapsed(!collapsed);
     }
-  }
+  });
 
-  fab.addEventListener("pointerup", endDrag);
-  fab.addEventListener("pointercancel", endDrag);
+  window.addEventListener("pointercancel", (e) => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    dragState = null;
+  });
 
-  function updatePanelPlacement() {
-    if (root.classList.contains("pn-collapsed")) return;
-    const r = root.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const panelW = Math.min(382, vw - 14);
+  fab.addEventListener("click", (e) => {
+    e.stopPropagation();
+    try { unlockAudioOnGesture(); } catch (err) {}
+    if (suppressClick) return;
+    const collapsed = root.classList.contains("pn-collapsed");
+    setCollapsed(!collapsed);
+  });
 
-    let left = 0;
-    if (r.left < vw - panelW) {
-      left = 0;
-      if (r.left + panelW > vw - 6) {
-        left = (vw - 6 - panelW) - r.left;
-      }
-    } else {
-      left = panelW - r.width;
-    }
-
-    const placeBelow = r.top < 320;
-    panel.style.left = `${left}px`;
-    panel.style.right = "auto";
-
-    if (placeBelow) {
-      panel.style.top = "56px";
-      panel.style.bottom = "auto";
-      panel.style.transformOrigin = "left top";
-    } else {
-      panel.style.bottom = "56px";
-      panel.style.top = "auto";
-      panel.style.transformOrigin = "center bottom";
-    }
-  }
-
-  function setCollapsed(collapsed) {
-    root.classList.toggle("pn-collapsed", collapsed);
-    if (!collapsed) {
-      ensureAudio();
-      updatePanelPlacement();
-    }
-  }
-
-  root.querySelector("#pn-close-btn").addEventListener("click", () => setCollapsed(true));
+  root.querySelector("#pn-close-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    setCollapsed(true);
+  });
 
   // ==================== 高亮与键盘渲染 ====================
   function syncTargetHighlights() {
@@ -868,8 +889,6 @@
     if (activeTargets.size) {
       const names = Array.from(activeTargets).sort((a, b) => a - b).map(midiName);
       targetNotesEl.textContent = names.join(" + ");
-    } else if (trackMode !== "none") {
-      targetNotesEl.textContent = "—";
     } else {
       targetNotesEl.textContent = "—";
     }
@@ -976,7 +995,7 @@
   renderPresets();
   renderKeyboard();
 
-  // ==================== 多指触控弹奏 ====================
+  // ==================== 多指触控弹奏（去掉 preventDefault 避免锁死音频） ====================
   const pointerMap = new Map();
 
   function getMidiAtPoint(x, y) {
@@ -1004,7 +1023,7 @@
     }
     pointerMap.set(pointerId, midi);
     setKeyVisual(midi, true);
-    playNoteRaw(midi, 0.88);
+    playNoteRaw(midi, 0.9);
   }
 
   function pointerMoveAt(pointerId, x, y) {
@@ -1019,7 +1038,7 @@
     }
     pointerMap.set(pointerId, midi);
     setKeyVisual(midi, true);
-    playNoteRaw(midi, 0.84);
+    playNoteRaw(midi, 0.86);
   }
 
   function pointerUp(pointerId) {
@@ -1033,21 +1052,18 @@
   }
 
   keysWrap.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
     e.stopPropagation();
-    ensureAudio();
+    try { unlockAudioOnGesture(); } catch (err) {}
     try { keysWrap.setPointerCapture(e.pointerId); } catch (err) {}
     pointerDownAt(e.pointerId, e.clientX, e.clientY);
   });
 
   keysWrap.addEventListener("pointermove", (e) => {
     if (!pointerMap.has(e.pointerId)) return;
-    e.preventDefault();
     pointerMoveAt(e.pointerId, e.clientX, e.clientY);
   });
 
   keysWrap.addEventListener("pointerup", (e) => {
-    e.preventDefault();
     pointerUp(e.pointerId);
   });
   keysWrap.addEventListener("pointercancel", (e) => {
@@ -1337,10 +1353,9 @@
 
   function startAudioFilePlayback(file) {
     stopPlayback();
-    ensureAudio();
+    const ctx = ensureAudio();
     const url = URL.createObjectURL(file);
     const audio = new Audio(url);
-    audio.crossOrigin = "anonymous";
     audioEl = audio;
     trackMode = "audio";
     trackInfo.textContent = `音乐：${file.name}（实时律动高亮）`;
@@ -1349,14 +1364,16 @@
 
     let analyser = null;
     try {
-      const srcNode = audioCtx.createMediaElementSource(audio);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 4096;
-      analyser.smoothingTimeConstant = 0.72;
-      srcNode.connect(analyser);
-      analyser.connect(audioCtx.destination);
-      audioSourceNode = srcNode;
-      audioAnalyser = analyser;
+      if (ctx) {
+        const srcNode = ctx.createMediaElementSource(audio);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 4096;
+        analyser.smoothingTimeConstant = 0.72;
+        srcNode.connect(analyser);
+        analyser.connect(ctx.destination);
+        audioSourceNode = srcNode;
+        audioAnalyser = analyser;
+      }
     } catch (e) {
       audioAnalyser = null;
     }
@@ -1374,7 +1391,7 @@
         progressBar.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
       }
 
-      if (audioAnalyser && freqData) {
+      if (audioAnalyser && freqData && audioCtx) {
         audioAnalyser.getByteFrequencyData(freqData);
         const sampleRate = audioCtx.sampleRate;
         const binHz = sampleRate / audioAnalyser.fftSize;
@@ -1577,7 +1594,7 @@
       const m = DEMO_MELODY[i % DEMO_MELODY.length];
       i++;
       setTargets([m]);
-      playNoteRaw(m, 0.8);
+      playNoteRaw(m, 0.82);
       setTimeout(() => {
         const v = allVoices.get(m);
         if (v) { v.stop(false); allVoices.delete(m); }
