@@ -1,0 +1,9 @@
+{
+  "display_name": "Piano While Waiting",
+  "loading_order": 110,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "stanxinnouo",
+  "version": "1.0.0"
+}
