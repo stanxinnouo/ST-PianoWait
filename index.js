@@ -38,7 +38,6 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-
 #${ROOT_ID} * { box-sizing: border-box; }
 
 #${ROOT_ID} .pn-fab {
@@ -64,10 +63,7 @@
 }
 #${ROOT_ID} .pn-fab:active { transform: scale(0.94); }
 #${ROOT_ID} .pn-fab svg { display: block; filter: drop-shadow(0 1px 1px rgba(255,255,255,0.85)); pointer-events: none; }
-
-#${ROOT_ID} .pn-fab.pn-pulse svg {
-  animation: pnAppleWiggle 1.2s ease-in-out infinite;
-}
+#${ROOT_ID} .pn-fab.pn-pulse svg { animation: pnAppleWiggle 1.2s ease-in-out infinite; }
 @keyframes pnAppleWiggle {
   0%, 100% { transform: rotate(-5deg) scale(1); }
   50% { transform: rotate(6deg) scale(1.06); }
@@ -107,12 +103,7 @@
   gap: 6px;
   margin-bottom: 6px;
 }
-#${ROOT_ID} .pn-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
+#${ROOT_ID} .pn-title-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; }
 #${ROOT_ID} .pn-title-apple { width: 18px; height: 18px; flex: 0 0 18px; }
 #${ROOT_ID} .pn-title { font-size: 12px; font-weight: 700; color: var(--pn-ink); white-space: nowrap; }
 #${ROOT_ID} .pn-range { font-size: 10px; color: var(--pn-soft); font-weight: 600; margin-left: 2px; }
@@ -150,83 +141,18 @@
   padding: 6px 7px;
   margin-bottom: 6px;
 }
-#${ROOT_ID} .pn-track-row1 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  margin-bottom: 4px;
-}
-#${ROOT_ID} .pn-track-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-#${ROOT_ID} .pn-file-label {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-}
-#${ROOT_ID} .pn-file-label input[type="file"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  width: 100%;
-  height: 100%;
-}
-#${ROOT_ID} .pn-track-info {
-  font-size: 10px;
-  color: var(--pn-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
-}
-#${ROOT_ID} .pn-progress-wrap {
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(54,115,100,0.14);
-  overflow: hidden;
-  margin-bottom: 4px;
-}
-#${ROOT_ID} .pn-progress-bar {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, #6AB393, #367364);
-  border-radius: inherit;
-  transition: width .08s linear;
-}
-#${ROOT_ID} .pn-target-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 10px;
-  color: #2E564B;
-  font-weight: 600;
-}
-#${ROOT_ID} .pn-target-notes {
-  color: #1F6B56;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
+#${ROOT_ID} .pn-track-row1 { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 4px; }
+#${ROOT_ID} .pn-track-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+#${ROOT_ID} .pn-file-label { position: relative; overflow: hidden; display: inline-flex; }
+#${ROOT_ID} .pn-file-label input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+#${ROOT_ID} .pn-track-info { font-size: 10px; color: var(--pn-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+#${ROOT_ID} .pn-progress-wrap { height: 5px; border-radius: 999px; background: rgba(54,115,100,0.14); overflow: hidden; margin-bottom: 4px; }
+#${ROOT_ID} .pn-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #6AB393, #367364); border-radius: inherit; transition: width .08s linear; }
+#${ROOT_ID} .pn-target-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; color: #2E564B; font-weight: 600; }
+#${ROOT_ID} .pn-target-notes { color: #1F6B56; font-weight: 700; letter-spacing: 0.03em; }
 
-#${ROOT_ID} .pn-oct-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 6px;
-}
-#${ROOT_ID} .pn-presets {
-  display: flex;
-  gap: 3px;
-  overflow-x: auto;
-  flex: 1;
-  scrollbar-width: none;
-}
+#${ROOT_ID} .pn-oct-row { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+#${ROOT_ID} .pn-presets { display: flex; gap: 3px; overflow-x: auto; flex: 1; scrollbar-width: none; }
 #${ROOT_ID} .pn-presets::-webkit-scrollbar { display: none; }
 #${ROOT_ID} .pn-preset {
   flex: 0 0 auto;
@@ -240,11 +166,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-#${ROOT_ID} .pn-preset.pn-active {
-  background: #D7EEE4;
-  color: #1F5749;
-  border-color: var(--pn-accent);
-}
+#${ROOT_ID} .pn-preset.pn-active { background: #D7EEE4; color: #1F5749; border-color: var(--pn-accent); }
 
 #${ROOT_ID} .pn-keys-wrap {
   position: relative;
@@ -257,12 +179,7 @@
   touch-action: none;
   box-shadow: inset 0 2px 7px rgba(0,0,0,0.42);
 }
-#${ROOT_ID} .pn-keys {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
+#${ROOT_ID} .pn-keys { position: relative; width: 100%; height: 100%; touch-action: none; }
 #${ROOT_ID} .pn-key {
   position: absolute;
   top: 0;
@@ -315,26 +232,9 @@
   white-space: nowrap;
 }
 
-#${ROOT_ID} .pn-bottom {
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 10px;
-  color: var(--pn-soft);
-}
-#${ROOT_ID} .pn-vol {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-}
-#${ROOT_ID} .pn-vol input[type="range"] {
-  flex: 1;
-  height: 4px !important;
-  min-width: 42px;
-}
+#${ROOT_ID} .pn-bottom { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--pn-soft); }
+#${ROOT_ID} .pn-vol { display: flex; align-items: center; gap: 4px; flex: 1; }
+#${ROOT_ID} .pn-vol input[type="range"] { flex: 1; height: 4px !important; min-width: 42px; }
 #${ROOT_ID} .pn-pedal {
   height: 22px;
   padding: 0 8px;
@@ -346,11 +246,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-#${ROOT_ID} .pn-pedal.pn-on {
-  background: #367364;
-  color: #FFFFFF;
-  border-color: #2A5C4F;
-}
+#${ROOT_ID} .pn-pedal.pn-on { background: #367364; color: #FFFFFF; border-color: #2A5C4F; }
 @media (max-width: 440px) {
   #${ROOT_ID} .pn-keys-wrap { height: 108px; }
 }
@@ -365,7 +261,7 @@
     document.head.appendChild(st);
   }
 
-  // ===== 状态先声明 =====
+  // ===== 状态 =====
   const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
   const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   const PRESETS = [
@@ -381,7 +277,6 @@
   let keyElems = [];
   let activeTargets = new Set();
   let trackMode = "none";
-
   let autoSound = true;
   let midiEvents = [];
   let trackDuration = 0;
@@ -412,22 +307,16 @@
   function ensureAudio() {
     try {
       if (audioCtx) {
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
-        }
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         return audioCtx;
       }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
-
       masterGain = audioCtx.createGain();
       masterGain.gain.value = volume;
       masterGain.connect(audioCtx.destination);
-
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       return audioCtx;
     } catch (e) {
       return null;
@@ -436,9 +325,7 @@
 
   function unlockAudioOnGesture() {
     const ctx = ensureAudio();
-    if (ctx && ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   }
   document.addEventListener("touchend", unlockAudioOnGesture, { passive: true });
   document.addEventListener("click", unlockAudioOnGesture, { passive: true });
@@ -453,7 +340,6 @@
     if (midi < 21 || midi > 108) return;
 
     const trigger = () => schedulePianoVoice(ctx, midi, velocity);
-
     if (ctx.state === "running") {
       trigger();
     } else {
@@ -492,7 +378,6 @@
       lp.Q.value = 0.5;
 
       const nodesToStop = [];
-
       const detunes = [-3.0, 0.4, 3.6];
       const mainTypes = ["triangle", "sine", "triangle"];
       const mainGains = [0.45, 0.5, 0.28];
@@ -539,23 +424,18 @@
         const mod = ctx.createOscillator();
         const modGain = ctx.createGain();
         const fmGain = ctx.createGain();
-
         carrier.type = "sine";
         mod.type = "sine";
         carrier.frequency.setValueAtTime(freq * 2, now);
         mod.frequency.setValueAtTime(freq * 3.01, now);
-
         modGain.gain.setValueAtTime(freq * 1.4, now);
         modGain.gain.exponentialRampToValueAtTime(1, now + 0.05);
-
         fmGain.gain.setValueAtTime(0.22 * vel, now);
         fmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-
         mod.connect(modGain);
         modGain.connect(carrier.frequency);
         carrier.connect(fmGain);
         fmGain.connect(lp);
-
         carrier.start(now);
         mod.start(now);
         carrier.stop(now + 0.12);
@@ -578,7 +458,6 @@
         const noiseGain = ctx.createGain();
         noiseGain.gain.setValueAtTime(0.15 * vel, now);
         noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
-
         noiseSrc.connect(noiseBP);
         noiseBP.connect(noiseGain);
         noiseGain.connect(lp);
@@ -592,7 +471,6 @@
         fb.gain.value = 0.26;
         const wet = ctx.createGain();
         wet.gain.value = 0.22;
-
         lp.connect(outGain);
         outGain.connect(masterGain);
         outGain.connect(delay);
@@ -678,7 +556,7 @@
             </label>
             <button class="pn-btn" id="pn-play-btn" title="播放/暂停曲目">▶</button>
             <button class="pn-btn" id="pn-auto-btn" title="自动发声开关">发声:开</button>
-            <button class="pn-btn" id="pn-demo-btn" title="Una Mattina">Una Mattina</button>
+            <button class="pn-btn" id="pn-demo-btn" title="触不可及 Una Mattina">Una Mattina</button>
           </div>
         </div>
         <div class="pn-progress-wrap"><div class="pn-progress-bar" id="pn-progress-bar"></div></div>
@@ -774,18 +652,12 @@
       const panelH = Math.min(panel.scrollHeight || 420, vh * 0.85, 620);
 
       let absLeft = r.left;
-      if (r.left + panelW > vw - 6) {
-        absLeft = r.right - panelW;
-      }
+      if (r.left + panelW > vw - 6) absLeft = r.right - panelW;
       absLeft = Math.max(7, Math.min(vw - panelW - 7, absLeft));
 
       let absTop = r.top - panelH - 10;
-      if (absTop < 8) {
-        absTop = r.bottom + 10;
-      }
-      if (absTop + panelH > vh - 8) {
-        absTop = vh - panelH - 8;
-      }
+      if (absTop < 8) absTop = r.bottom + 10;
+      if (absTop + panelH > vh - 8) absTop = vh - panelH - 8;
       absTop = Math.max(8, absTop);
 
       panel.style.left = `${absLeft - r.left}px`;
@@ -828,9 +700,7 @@
     if (!dragState || dragState.pointerId !== e.pointerId) return;
     const dx = e.clientX - dragState.startX;
     const dy = e.clientY - dragState.startY;
-    if (!dragState.moved && Math.hypot(dx, dy) > 7) {
-      dragState.moved = true;
-    }
+    if (!dragState.moved && Math.hypot(dx, dy) > 7) dragState.moved = true;
     if (dragState.moved) {
       applyRootPos(dragState.origLeft + dx, dragState.origTop + dy);
       updatePanelPlacement();
@@ -841,15 +711,12 @@
     if (!dragState || dragState.pointerId !== e.pointerId) return;
     const moved = dragState.moved;
     dragState = null;
-
     const r = root.getBoundingClientRect();
     try { localStorage.setItem(POS_KEY, JSON.stringify({ left: r.left, top: r.top })); } catch (err) {}
-
     if (!moved) {
       suppressClick = true;
       setTimeout(() => { suppressClick = false; }, 350);
-      const collapsed = root.classList.contains("pn-collapsed");
-      setCollapsed(!collapsed);
+      setCollapsed(!root.classList.contains("pn-collapsed"));
     }
   });
 
@@ -862,8 +729,7 @@
     e.stopPropagation();
     try { unlockAudioOnGesture(); } catch (err) {}
     if (suppressClick) return;
-    const collapsed = root.classList.contains("pn-collapsed");
-    setCollapsed(!collapsed);
+    setCollapsed(!root.classList.contains("pn-collapsed"));
   });
 
   root.querySelector("#pn-close-btn").addEventListener("click", (e) => {
@@ -947,7 +813,6 @@
       el.dataset.midi = String(m);
       el.style.left = `${i * whiteWidth}%`;
       el.style.width = `${whiteWidth}%`;
-
       if (m % 12 === 0) {
         const lbl = document.createElement("span");
         lbl.className = "pn-key-label";
@@ -968,7 +833,6 @@
         }
       }
       if (prevWhiteIdx === -1) return;
-
       const blackW = whiteWidth * 0.62;
       const centerX = (prevWhiteIdx + 1) * whiteWidth;
       const el = document.createElement("div");
@@ -1048,18 +912,12 @@
     try { keysWrap.setPointerCapture(e.pointerId); } catch (err) {}
     pointerDownAt(e.pointerId, e.clientX, e.clientY);
   });
-
   keysWrap.addEventListener("pointermove", (e) => {
     if (!pointerMap.has(e.pointerId)) return;
     pointerMoveAt(e.pointerId, e.clientX, e.clientY);
   });
-
-  keysWrap.addEventListener("pointerup", (e) => {
-    pointerUp(e.pointerId);
-  });
-  keysWrap.addEventListener("pointercancel", (e) => {
-    pointerUp(e.pointerId);
-  });
+  keysWrap.addEventListener("pointerup", (e) => pointerUp(e.pointerId));
+  keysWrap.addEventListener("pointercancel", (e) => pointerUp(e.pointerId));
 
   // ==================== 曲目与引导跟弹 ====================
   function setTargets(midis) {
@@ -1088,18 +946,9 @@
       try { audioEl.src = ""; } catch (e) {}
       audioEl = null;
     }
-    if (audioRafId) {
-      cancelAnimationFrame(audioRafId);
-      audioRafId = null;
-    }
-    if (audioAnalyser) {
-      try { audioAnalyser.disconnect(); } catch (e) {}
-      audioAnalyser = null;
-    }
-    if (audioSourceNode) {
-      try { audioSourceNode.disconnect(); } catch (e) {}
-      audioSourceNode = null;
-    }
+    if (audioRafId) { cancelAnimationFrame(audioRafId); audioRafId = null; }
+    if (audioAnalyser) { try { audioAnalyser.disconnect(); } catch (e) {} audioAnalyser = null; }
+    if (audioSourceNode) { try { audioSourceNode.disconnect(); } catch (e) {} audioSourceNode = null; }
   }
 
   function stopPlayback() {
@@ -1117,19 +966,10 @@
   function parseMidi(arrayBuffer) {
     const data = new Uint8Array(arrayBuffer);
     let pos = 0;
-
-    function readStr(len) {
-      let s = "";
-      for (let i = 0; i < len; i++) s += String.fromCharCode(data[pos++]);
-      return s;
-    }
-    function readU32() {
-      return ((data[pos++] << 24) | (data[pos++] << 16) | (data[pos++] << 8) | data[pos++]) >>> 0;
-    }
-    function readU16() {
-      return (data[pos++] << 8) | data[pos++];
-    }
-    function readVarLen() {
+    const readStr = (len) => { let s = ""; for (let i = 0; i < len; i++) s += String.fromCharCode(data[pos++]); return s; };
+    const readU32 = () => ((data[pos++] << 24) | (data[pos++] << 16) | (data[pos++] << 8) | data[pos++]) >>> 0;
+    const readU16 = () => (data[pos++] << 8) | data[pos++];
+    const readVarLen = () => {
       let v = 0;
       while (pos < data.length) {
         const b = data[pos++];
@@ -1137,11 +977,11 @@
         if (!(b & 0x80)) break;
       }
       return v;
-    }
+    };
 
     if (readStr(4) !== "MThd") throw new Error("不是有效的 MIDI 文件");
     const headerLen = readU32();
-    const format = readU16();
+    readU16();
     const ntrks = readU16();
     const division = readU16();
     pos += headerLen - 6;
@@ -1159,19 +999,13 @@
 
       let absTick = 0;
       let runningStatus = 0;
-
       while (pos < chunkEnd) {
         const delta = readVarLen();
         absTick += delta;
         if (pos >= chunkEnd) break;
         let status = data[pos++];
-
-        if (status < 0x80) {
-          pos--;
-          status = runningStatus;
-        } else if (status < 0xF0) {
-          runningStatus = status;
-        }
+        if (status < 0x80) { pos--; status = runningStatus; }
+        else if (status < 0xF0) runningStatus = status;
 
         if (status === 0xFF) {
           const type = data[pos++];
@@ -1182,8 +1016,7 @@
           }
           pos += len;
         } else if (status === 0xF0 || status === 0xF7) {
-          const len = readVarLen();
-          pos += len;
+          pos += readVarLen();
         } else {
           const cmd = status & 0xF0;
           const ch = status & 0x0F;
@@ -1197,41 +1030,22 @@
               const op = openNotes.get(key);
               if (op) {
                 openNotes.delete(key);
-                rawNotes.push({
-                  midi: op.midi,
-                  startTick: op.tick,
-                  endTick: absTick,
-                  vel: op.vel
-                });
+                rawNotes.push({ midi: op.midi, startTick: op.tick, endTick: absTick, vel: op.vel });
               }
             }
-          } else if (cmd === 0xA0 || cmd === 0xB0 || cmd === 0xE0) {
-            pos += 2;
-          } else if (cmd === 0xC0 || cmd === 0xD0) {
-            pos += 1;
-          } else {
-            pos++;
-          }
+          } else if (cmd === 0xA0 || cmd === 0xB0 || cmd === 0xE0) pos += 2;
+          else if (cmd === 0xC0 || cmd === 0xD0) pos += 1;
+          else pos++;
         }
       }
-
-      openNotes.forEach(op => {
-        rawNotes.push({
-          midi: op.midi,
-          startTick: op.tick,
-          endTick: absTick,
-          vel: op.vel
-        });
-      });
+      openNotes.forEach(op => rawNotes.push({ midi: op.midi, startTick: op.tick, endTick: absTick, vel: op.vel }));
       openNotes.clear();
       pos = chunkEnd;
     }
 
     tempoEvents.sort((a, b) => a.tick - b.tick);
     function tickToSec(tick) {
-      let sec = 0;
-      let lastTick = 0;
-      let curUs = 500000;
+      let sec = 0, lastTick = 0, curUs = 500000;
       for (let i = 0; i < tempoEvents.length; i++) {
         const ev = tempoEvents[i];
         if (ev.tick > tick) break;
@@ -1263,12 +1077,10 @@
     const events = [];
     let t = 0;
     const step = 0.42;
-
     for (const tok of tokens) {
       let m = null;
-      if (/^-?\d+(\.\d+)?$/.test(tok)) {
-        m = Math.round(parseFloat(tok));
-      } else {
+      if (/^-?\d+(\.\d+)?$/.test(tok)) m = Math.round(parseFloat(tok));
+      else {
         const mm = tok.match(/^([A-Ga-g])([#b]?)(-?\d+)$/);
         if (mm) {
           let base = map[mm[1].toUpperCase()];
@@ -1278,9 +1090,7 @@
           m = (oct + 1) * 12 + base;
         }
       }
-      if (m !== null && m >= 21 && m <= 108) {
-        events.push({ midi: m, start: t, dur: step * 0.9, vel: 0.8 });
-      }
+      if (m !== null && m >= 21 && m <= 108) events.push({ midi: m, start: t, dur: step * 0.9, vel: 0.8 });
       t += step;
     }
     return events;
@@ -1288,10 +1098,7 @@
 
   function startMidiPlayback(events, name) {
     stopPlayback();
-    if (!events.length) {
-      trackInfo.textContent = "未解析到可用音符";
-      return;
-    }
+    if (!events.length) { trackInfo.textContent = "未解析到可用音符"; return; }
     ensureAudio();
     midiEvents = events;
     trackMode = "midi";
@@ -1310,8 +1117,8 @@
       if (!trackPlaying) return;
       const now = (performance.now() / 1000) - playStartTime;
       progressBar.style.width = `${Math.min(100, (now / trackDuration) * 100)}%`;
-
       const currentTargets = new Set();
+
       events.forEach((ev, idx) => {
         if (now >= ev.start - 0.06 && now <= ev.start + Math.max(0.18, ev.dur)) {
           currentTargets.add(ev.midi);
@@ -1332,11 +1139,7 @@
       });
 
       setTargets(Array.from(currentTargets).slice(0, 4));
-
-      if (now >= trackDuration) {
-        stopPlayback();
-        return;
-      }
+      if (now >= trackDuration) { stopPlayback(); return; }
       rafId = requestAnimationFrame(frame);
     }
     rafId = requestAnimationFrame(frame);
@@ -1365,29 +1168,23 @@
         audioSourceNode = srcNode;
         audioAnalyser = analyser;
       }
-    } catch (e) {
-      audioAnalyser = null;
-    }
+    } catch (e) { audioAnalyser = null; }
 
     audio.play().catch(() => {});
     trackPlaying = true;
-
     const freqData = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
     let lastOctSwitch = 0;
 
     function detectLoop() {
       if (!trackPlaying || !audioEl) return;
-
       if (audio.duration && isFinite(audio.duration)) {
         progressBar.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
       }
-
       if (audioAnalyser && freqData && audioCtx) {
         audioAnalyser.getByteFrequencyData(freqData);
         const sampleRate = audioCtx.sampleRate;
         const binHz = sampleRate / audioAnalyser.fftSize;
         const peaks = [];
-
         for (let i = 2; i < freqData.length - 1; i++) {
           const v = freqData[i];
           if (v < 135) continue;
@@ -1428,11 +1225,7 @@
           setTargets([]);
         }
       }
-
-      if (audio.ended) {
-        stopPlayback();
-        return;
-      }
+      if (audio.ended) { stopPlayback(); return; }
       audioRafId = requestAnimationFrame(detectLoop);
     }
     audioRafId = requestAnimationFrame(detectLoop);
@@ -1444,12 +1237,10 @@
     ensureAudio();
     const name = file.name || "曲目";
     const lower = name.toLowerCase();
-
     try {
       if (lower.endsWith(".mid") || lower.endsWith(".midi")) {
         const buf = await file.arrayBuffer();
-        const events = parseMidi(buf);
-        startMidiPlayback(events, name);
+        startMidiPlayback(parseMidi(buf), name);
       } else if (
         lower.endsWith(".mp3") || lower.endsWith(".wav") ||
         lower.endsWith(".m4a") || lower.endsWith(".ogg") ||
@@ -1527,10 +1318,7 @@
             }
           });
           setTargets(Array.from(currentTargets).slice(0, 4));
-          if (now >= trackDuration) {
-            stopPlayback();
-            return;
-          }
+          if (now >= trackDuration) { stopPlayback(); return; }
           rafId = requestAnimationFrame(resumeFrame);
         }
         rafId = requestAnimationFrame(resumeFrame);
@@ -1552,84 +1340,94 @@
     autoBtn.classList.toggle("pn-active", !autoSound);
   });
 
-  // ==================== 内置小曲：Una Mattina ====================
+  // ==================== 内置小曲：《触不可及》Una Mattina（Ludovico Einaudi） ====================
   let demoTimer = null;
   let demoRaf = null;
   let demoRunning = false;
 
-  const UNA_STEP = 0.38;
-  const UNA_TOTAL_BARS = 10;
-  const UNA_TOTAL_DUR = UNA_TOTAL_BARS * 8 * UNA_STEP;
+  // 八分音符步长，约 82 BPM
+  const UNA_STEP = 0.36;
+  const UNA_BARS = 16; // 4 段 × 4 小节循环
+  const UNA_TOTAL_DUR = UNA_BARS * 8 * UNA_STEP;
 
-  const LH = {
-    Dm: [38, 45, 50, 53, 57, 53, 50, 45],
-    Bb: [34, 41, 46, 50, 53, 50, 46, 41],
-    F:  [41, 48, 53, 57, 60, 57, 53, 48],
-    C:  [36, 43, 48, 52, 55, 52, 48, 43]
+  // 原曲左手八分音符分解和弦：Am - F - C - G
+  const UNA_LH = {
+    Am: [45, 52, 57, 60, 64, 60, 57, 52], // A2 E3 A3 C4 E4 C4 A3 E3
+    F:  [41, 48, 53, 57, 60, 57, 53, 48], // F2 C3 F3 A3 C4 A3 F3 C3
+    C:  [48, 55, 60, 64, 67, 64, 60, 55], // C3 G3 C4 E4 G4 E4 C4 G3
+    G:  [43, 50, 55, 59, 62, 59, 55, 50]  // G2 D3 G3 B3 D4 B3 G3 D3
   };
 
-  const UNA_RH_BARS = [
-    [
-      [69, 0.0, 1.5], [67, 1.5, 0.5], [65, 2.0, 0.5], [64, 2.5, 0.5],
-      [65, 3.0, 0.5], [62, 3.5, 0.5], [64, 4.0, 0.5], [61, 4.5, 0.5], [62, 5.0, 2.4]
-    ],
-    [
-      [74, 0.0, 1.5], [72, 1.5, 0.5], [70, 2.0, 0.5], [69, 2.5, 0.5],
-      [70, 3.0, 0.5], [67, 3.5, 0.5], [69, 4.0, 0.5], [65, 4.5, 0.5], [67, 5.0, 2.4]
-    ],
-    [
-      [72, 0.0, 1.5], [70, 1.5, 0.5], [69, 2.0, 0.5], [67, 2.5, 0.5],
-      [69, 3.0, 0.5], [65, 3.5, 0.5], [67, 4.0, 0.5], [64, 4.5, 0.5], [65, 5.0, 2.4]
-    ],
-    [
-      [67, 0.0, 1.5], [65, 1.5, 0.5], [64, 2.0, 0.5], [62, 2.5, 0.5],
-      [64, 3.0, 0.5], [60, 3.5, 0.5], [62, 4.0, 0.5], [59, 4.5, 0.5], [60, 5.0, 2.4]
-    ]
+  // 原曲标志性右手主题：
+  // Am: Mi Re Do Si Do La Si Sol La
+  // F : Do Si La Sol La Fa Sol Mi Fa
+  // C : Sol Fa Mi Re Mi Do Re Si Do（高八度）
+  // G : Re Do Si La Si Sol La Fa# Sol
+  const UNA_RH_AM = [
+    [76, 0.0, 1.5], [74, 1.5, 0.5], [72, 2.0, 0.5], [71, 2.5, 0.5],
+    [72, 3.0, 1.0], [69, 4.0, 1.5], [71, 5.5, 0.5], [67, 6.0, 0.5], [69, 6.5, 1.5]
+  ];
+  const UNA_RH_F = [
+    [72, 0.0, 1.5], [71, 1.5, 0.5], [69, 2.0, 0.5], [67, 2.5, 0.5],
+    [69, 3.0, 1.0], [65, 4.0, 1.5], [67, 5.5, 0.5], [64, 6.0, 0.5], [65, 6.5, 1.5]
+  ];
+  const UNA_RH_C = [
+    [79, 0.0, 1.5], [77, 1.5, 0.5], [76, 2.0, 0.5], [74, 2.5, 0.5],
+    [76, 3.0, 1.0], [72, 4.0, 1.5], [74, 5.5, 0.5], [71, 6.0, 0.5], [72, 6.5, 1.5]
+  ];
+  const UNA_RH_G = [
+    [74, 0.0, 1.5], [72, 1.5, 0.5], [71, 2.0, 0.5], [69, 2.5, 0.5],
+    [71, 3.0, 1.0], [67, 4.0, 1.5], [69, 5.5, 0.5], [66, 6.0, 0.5], [67, 6.5, 1.5]
   ];
 
-  const UNA_MATTINA_EVENTS = [];
-  const unaChordSeq = ["Dm", "Bb", "F", "C", "Dm", "Bb", "F", "C", "Dm", "Bb"];
+  const UNA_EVENTS = [];
+  const unaProgression = ["Am", "F", "C", "G"];
 
-  unaChordSeq.forEach((ch, barIdx) => {
+  for (let barIdx = 0; barIdx < UNA_BARS; barIdx++) {
+    const chord = unaProgression[barIdx % 4];
     const barStart = barIdx * 8 * UNA_STEP;
+    const cycle = Math.floor(barIdx / 4); // 0~3 遍
 
-    const lhNotes = LH[ch];
-    lhNotes.forEach((m, stepIdx) => {
-      UNA_MATTINA_EVENTS.push({
+    // 左手分解和弦
+    UNA_LH[chord].forEach((m, stepIdx) => {
+      UNA_EVENTS.push({
         midi: m,
         t: barStart + stepIdx * UNA_STEP,
-        dur: UNA_STEP * 0.92,
-        vel: 0.56,
+        dur: UNA_STEP * 0.95,
+        vel: cycle === 0 ? 0.46 : 0.54,
         highlight: false
       });
     });
 
-    if (barIdx >= 2) {
-      const rhPattern = UNA_RH_BARS[(barIdx - 2) % 4];
-      rhPattern.forEach(([m, pos, len]) => {
-        UNA_MATTINA_EVENTS.push({
-          midi: m,
-          t: barStart + pos * UNA_STEP,
-          dur: len * UNA_STEP,
-          vel: 0.86,
-          highlight: true
-        });
+    // 第 1 遍前 2 小节只留左手前奏，第 3 小节进主题
+    if (barIdx < 2) continue;
+
+    let rh = UNA_RH_AM;
+    if (chord === "F") rh = UNA_RH_F;
+    else if (chord === "C") rh = UNA_RH_C;
+    else if (chord === "G") rh = UNA_RH_G;
+
+    rh.forEach(([m, pos, len]) => {
+      UNA_EVENTS.push({
+        midi: m,
+        t: barStart + pos * UNA_STEP,
+        dur: len * UNA_STEP,
+        vel: cycle >= 2 ? 0.88 : 0.78,
+        highlight: true
       });
 
-      if (barIdx >= 6) {
-        rhPattern.forEach(([m, pos, len]) => {
-          const inner = m - 3 >= 48 ? m - 3 : m - 4;
-          UNA_MATTINA_EVENTS.push({
-            midi: inner,
-            t: barStart + pos * UNA_STEP,
-            dur: len * UNA_STEP * 0.9,
-            vel: 0.46,
-            highlight: false
-          });
+      // 后半段加一点轻柔内声部，像电影里情绪渐强
+      if (cycle >= 2 && m - 12 >= 48) {
+        UNA_EVENTS.push({
+          midi: m - 12,
+          t: barStart + pos * UNA_STEP,
+          dur: len * UNA_STEP * 0.9,
+          vel: 0.42,
+          highlight: false
         });
       }
-    }
-  });
+    });
+  }
 
   function stopDemo() {
     demoRunning = false;
@@ -1655,8 +1453,9 @@
 
     demoRunning = true;
     demoBtn.classList.add("pn-active");
-    trackInfo.textContent = "正在弹奏：Una Mattina（点击 Una Mattina 可停止）";
+    trackInfo.textContent = "正在弹奏：触不可及《Una Mattina》";
 
+    // 固定在 C4-B5，保证右手旋律都能看清
     if (currentPresetIdx !== 3) {
       currentPresetIdx = 3;
       renderPresets();
@@ -1670,16 +1469,13 @@
     function clearSounding() {
       soundingTimers.forEach(t => clearTimeout(t));
       soundingTimers.clear();
-      allVoices.forEach((v) => {
-        try { v.stop(true); } catch (e) {}
-      });
+      allVoices.forEach(v => { try { v.stop(true); } catch (e) {} });
       allVoices.clear();
       sustainedVoices.clear();
     }
 
     function loop() {
       if (!demoRunning) return;
-
       const now = (performance.now() / 1000) - loopStart;
 
       if (now >= UNA_TOTAL_DUR) {
@@ -1692,8 +1488,8 @@
 
       const targets = [];
 
-      UNA_MATTINA_EVENTS.forEach((ev, idx) => {
-        if (ev.highlight && now >= ev.t - 0.07 && now <= ev.t + Math.max(0.2, ev.dur)) {
+      UNA_EVENTS.forEach((ev, idx) => {
+        if (ev.highlight && now >= ev.t - 0.07 && now <= ev.t + Math.max(0.18, ev.dur)) {
           if (!targets.includes(ev.midi)) targets.push(ev.midi);
         }
 
@@ -1701,14 +1497,11 @@
           fired.add(idx);
           playNoteRaw(ev.midi, ev.vel);
 
-          const holdMs = Math.max(110, (ev.dur + 0.32) * 1000);
+          const holdMs = Math.max(110, (ev.dur + 0.3) * 1000);
           const tm = setTimeout(() => {
             soundingTimers.delete(tm);
             const v = allVoices.get(ev.midi);
-            if (v) {
-              v.stop(false);
-              allVoices.delete(ev.midi);
-            }
+            if (v) { v.stop(false); allVoices.delete(ev.midi); }
           }, holdMs);
           soundingTimers.add(tm);
         }
