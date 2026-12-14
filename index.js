@@ -40,7 +40,6 @@
 
 #${ROOT_ID} * { box-sizing: border-box; }
 
-/* 可拖动青苹果悬浮钮 */
 #${ROOT_ID} .pn-fab {
   pointer-events: auto;
   width: 50px;
@@ -73,7 +72,6 @@
   50% { transform: rotate(6deg) scale(1.06); }
 }
 
-/* 钢琴面板 */
 #${ROOT_ID} .pn-panel {
   pointer-events: auto;
   position: absolute;
@@ -145,7 +143,6 @@
   color: #1E4F43;
 }
 
-/* 曲目/导入区 */
 #${ROOT_ID} .pn-track-box {
   background: rgba(238, 247, 243, 0.78);
   border: 1px solid rgba(54, 115, 100, 0.18);
@@ -249,7 +246,6 @@
   border-color: var(--pn-accent);
 }
 
-/* 琴键区 */
 #${ROOT_ID} .pn-keys-wrap {
   position: relative;
   width: 100%;
@@ -369,7 +365,42 @@
     document.head.appendChild(st);
   }
 
-  // ==================== 音色引擎（库乐队风清亮三角钢琴） ====================
+  // ===== 状态先声明，避免 TDZ 报错 =====
+  const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const PRESETS = [
+    { label: "A0-B1", start: 21, end: 35 },
+    { label: "C2-B3", start: 36, end: 59 },
+    { label: "C3-B4", start: 48, end: 71 },
+    { label: "C4-B5", start: 60, end: 83 },
+    { label: "C5-B6", start: 72, end: 95 },
+    { label: "C6-C8", start: 84, end: 108 }
+  ];
+
+  let currentPresetIdx = 3;
+  let keyElems = [];
+  let activeTargets = new Set();
+  let trackMode = "none";
+
+  let autoSound = true;
+  let midiEvents = [];
+  let trackDuration = 0;
+  let trackPlaying = false;
+  let trackPaused = false;
+  let playStartTime = 0;
+  let pauseElapsed = 0;
+  let rafId = null;
+  let audioEl = null;
+  let audioAnalyser = null;
+  let audioSourceNode = null;
+  let audioRafId = null;
+
+  function midiName(m) {
+    if (m < 0 || m > 127) return "";
+    return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+  }
+
+  // ==================== 音色引擎 ====================
   let audioCtx = null;
   let masterGain = null;
   let brightShelf = null;
@@ -380,7 +411,7 @@
   let sustainOn = false;
   let volume = 0.72;
 
-  const allVoices = new Map();      // midi -> { stop }
+  const allVoices = new Map();
   const sustainedVoices = new Set();
 
   function ensureAudio() {
@@ -395,13 +426,11 @@
     masterGain = audioCtx.createGain();
     masterGain.gain.value = volume;
 
-    // 明亮高频空气感（避免发闷）
     brightShelf = audioCtx.createBiquadFilter();
     brightShelf.type = "highshelf";
     brightShelf.frequency.value = 2600;
     brightShelf.gain.value = 4.2;
 
-    // 柔和压缩防止和弦爆音
     comp = audioCtx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.knee.value = 18;
@@ -409,7 +438,6 @@
     comp.attack.value = 0.004;
     comp.release.value = 0.16;
 
-    // 音乐厅混响（干净、通透）
     convolver = audioCtx.createConvolver();
     const len = Math.floor(audioCtx.sampleRate * 2.1);
     const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
@@ -459,7 +487,6 @@
     const freq = midiToFreq(midi);
     const vel = Math.max(0.12, Math.min(1, velocity));
 
-    // 整体音量包络
     const outGain = ctx.createGain();
     outGain.gain.setValueAtTime(0.0001, now);
     outGain.gain.linearRampToValueAtTime(0.92 * vel, now + 0.004);
@@ -468,7 +495,6 @@
     outGain.gain.exponentialRampToValueAtTime(0.34 * vel, now + dur * 0.28);
     outGain.gain.exponentialRampToValueAtTime(0.06 * vel, now + dur);
 
-    // 动态低通：起音很亮，随后自然衰减，保持通透不闷
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass";
     const startCut = Math.min(17500, Math.max(6800, freq * 16 + 2200));
@@ -482,9 +508,7 @@
     hp.frequency.value = Math.max(30, freq * 0.42);
 
     const nodesToStop = [];
-    const panners = [];
 
-    // 三根轻微失谐钢琴弦（产生真钢琴自然拍频与丰满度）
     const detunes = [-3.2, 0.4, 3.8];
     const mainTypes = ["triangle", "sine", "triangle"];
     const mainGains = [0.42, 0.46, 0.28];
@@ -501,7 +525,6 @@
       nodesToStop.push(osc);
     });
 
-    // 清晰泛音层（库乐队钢琴的明亮感来自丰富但快速衰减的泛音）
     const partials = [
       { m: 2, g: 0.26, det: 2.2, d: 0.55 },
       { m: 3, g: 0.18, det: -1.6, d: 0.42 },
@@ -527,7 +550,6 @@
       osc.stop(now + Math.max(0.12, p.d * 2.2));
     });
 
-    // FM 击弦金属/木质起音（让声音清脆）
     try {
       const carrier = ctx.createOscillator();
       const mod = ctx.createOscillator();
@@ -556,7 +578,6 @@
       mod.stop(now + 0.11);
     } catch (e) {}
 
-    // 锤子击弦瞬态噪声
     const noiseLen = Math.floor(ctx.sampleRate * 0.024);
     const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
@@ -582,7 +603,6 @@
     hp.connect(outGain);
     outGain.connect(masterGain);
 
-    // 轻微立体声声像（低音偏左，高音偏右，像真实钢琴）
     if (ctx.createStereoPanner) {
       try {
         const pan = ctx.createStereoPanner();
@@ -634,25 +654,6 @@
       if (v) { v.stop(false); allVoices.delete(midi); }
     });
     sustainedVoices.clear();
-  }
-
-  // ==================== 88键与八度预设 ====================
-  const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
-  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  const PRESETS = [
-    { label: "A0-B1", start: 21, end: 35 },
-    { label: "C2-B3", start: 36, end: 59 },
-    { label: "C3-B4", start: 48, end: 71 },
-    { label: "C4-B5", start: 60, end: 83 },
-    { label: "C5-B6", start: 72, end: 95 },
-    { label: "C6-C8", start: 84, end: 108 }
-  ];
-  let currentPresetIdx = 3;
-  let keyElems = [];
-
-  function midiName(m) {
-    if (m < 0 || m > 127) return "";
-    return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
   }
 
   // ==================== UI 构建 ====================
@@ -734,7 +735,7 @@
   const trackInfo = root.querySelector("#pn-track-info");
   const targetNotesEl = root.querySelector("#pn-target-notes");
 
-  // ==================== 可拖动青苹果按钮 + 位置记忆 ====================
+  // ==================== 可拖动青苹果按钮 ====================
   const POS_KEY = "st-piano-fab-pos-v2";
 
   function clampPos(left, top) {
@@ -755,7 +756,6 @@
     root.style.bottom = "auto";
   }
 
-  // 恢复上次位置，默认右下
   (function restorePos() {
     try {
       const saved = JSON.parse(localStorage.getItem(POS_KEY) || "null");
@@ -818,12 +818,10 @@
   fab.addEventListener("pointerup", endDrag);
   fab.addEventListener("pointercancel", endDrag);
 
-  // 根据苹果位置决定面板往哪边展开，防止超出屏幕
   function updatePanelPlacement() {
     if (root.classList.contains("pn-collapsed")) return;
     const r = root.getBoundingClientRect();
     const vw = window.innerWidth;
-    const vh = window.innerHeight;
     const panelW = Math.min(382, vw - 14);
 
     let left = 0;
@@ -861,7 +859,22 @@
 
   root.querySelector("#pn-close-btn").addEventListener("click", () => setCollapsed(true));
 
-  // ==================== 八度预设 & 键盘渲染 ====================
+  // ==================== 高亮与键盘渲染 ====================
+  function syncTargetHighlights() {
+    keyElems.forEach(k => {
+      const isTarget = activeTargets.has(k.midi);
+      k.el.classList.toggle("pn-target", isTarget);
+    });
+    if (activeTargets.size) {
+      const names = Array.from(activeTargets).sort((a, b) => a - b).map(midiName);
+      targetNotesEl.textContent = names.join(" + ");
+    } else if (trackMode !== "none") {
+      targetNotesEl.textContent = "—";
+    } else {
+      targetNotesEl.textContent = "—";
+    }
+  }
+
   function renderPresets() {
     presetsBox.innerHTML = "";
     PRESETS.forEach((p, idx) => {
@@ -957,7 +970,6 @@
       keyElems.push({ midi: m, el, isBlack: true });
     });
 
-    // 重绘后恢复当前高亮目标
     syncTargetHighlights();
   }
 
@@ -1042,38 +1054,9 @@
     pointerUp(e.pointerId);
   });
 
-  // ==================== 曲目与引导跟弹系统 ====================
-  let autoSound = true;
-  let activeTargets = new Set();   // 当前要按的 midi
-  let trackMode = "none";          // "midi" | "audio" | "demo"
-  let midiEvents = [];             // [{midi, start, dur, vel}]
-  let trackDuration = 0;
-  let trackPlaying = false;
-  let trackPaused = false;
-  let playStartTime = 0;
-  let pauseElapsed = 0;
-  let rafId = null;
-  let audioEl = null;
-  let audioAnalyser = null;
-  let audioSourceNode = null;
-  let audioRafId = null;
-
-  function syncTargetHighlights() {
-    keyElems.forEach(k => {
-      const isTarget = activeTargets.has(k.midi);
-      k.el.classList.toggle("pn-target", isTarget);
-    });
-    if (activeTargets.size) {
-      const names = Array.from(activeTargets).sort((a,b)=>a-b).map(midiName);
-      targetNotesEl.textContent = names.join(" + ");
-    } else if (trackMode !== "none") {
-      targetNotesEl.textContent = "—";
-    }
-  }
-
+  // ==================== 曲目与引导跟弹 ====================
   function setTargets(midis) {
     const next = new Set(midis);
-    // 如果目标音不在当前 2 个八度，自动切换预设
     if (next.size > 0) {
       const needMidi = Array.from(next)[0];
       const cur = PRESETS[currentPresetIdx];
@@ -1124,7 +1107,6 @@
     progressBar.style.width = "0%";
   }
 
-  // ---------- MIDI 解析器 ----------
   function parseMidi(arrayBuffer) {
     const data = new Uint8Array(arrayBuffer);
     let pos = 0;
@@ -1180,8 +1162,8 @@
         if (status < 0x80) {
           pos--;
           status = runningStatus;
-        } else {
-          if (status < 0xF0) runningStatus = status;
+        } else if (status < 0xF0) {
+          runningStatus = status;
         }
 
         if (status === 0xFF) {
@@ -1226,7 +1208,6 @@
         }
       }
 
-      // 关闭未闭合音符
       openNotes.forEach(op => {
         rawNotes.push({
           midi: op.midi,
@@ -1257,7 +1238,7 @@
       return sec;
     }
 
-    const events = rawNotes.map(n => {
+    return rawNotes.map(n => {
       const start = tickToSec(n.startTick);
       const end = tickToSec(Math.max(n.endTick, n.startTick + 10));
       return {
@@ -1267,19 +1248,11 @@
         vel: Math.max(0.25, Math.min(1, n.vel || 0.8))
       };
     }).sort((a, b) => a.start - b.start).slice(0, 4000);
-
-    return events;
   }
 
-  // ---------- 文本音符谱解析 ----------
   function parseTextScore(text) {
     const map = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-    const tokens = text
-      .replace(/[|｜,，;；\n\r\t]+/g, " ")
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-
+    const tokens = text.replace(/[|｜,，;；\n\r\t]+/g, " ").trim().split(/\s+/).filter(Boolean);
     const events = [];
     let t = 0;
     const step = 0.42;
@@ -1306,7 +1279,6 @@
     return events;
   }
 
-  // ---------- 播放 MIDI / 文本曲目 ----------
   function startMidiPlayback(events, name) {
     stopPlayback();
     if (!events.length) {
@@ -1332,7 +1304,6 @@
       const now = (performance.now() / 1000) - playStartTime;
       progressBar.style.width = `${Math.min(100, (now / trackDuration) * 100)}%`;
 
-      // 当前应按下的音符
       const currentTargets = new Set();
       events.forEach((ev, idx) => {
         if (now >= ev.start - 0.06 && now <= ev.start + Math.max(0.18, ev.dur)) {
@@ -1364,7 +1335,6 @@
     rafId = requestAnimationFrame(frame);
   }
 
-  // ---------- 导入音频（MP3/WAV等）+ 实时频谱高亮跟弹 ----------
   function startAudioFilePlayback(file) {
     stopPlayback();
     ensureAudio();
@@ -1373,7 +1343,7 @@
     audio.crossOrigin = "anonymous";
     audioEl = audio;
     trackMode = "audio";
-    trackInfo.textContent = `音乐：${file.name}（实时律动高亮，可跟着弹）`;
+    trackInfo.textContent = `音乐：${file.name}（实时律动高亮）`;
     progressBar.style.width = "0%";
     playBtn.textContent = "⏸";
 
@@ -1417,9 +1387,7 @@
             const hz = i * binHz;
             if (hz >= 55 && hz <= 2100) {
               const midi = Math.round(69 + 12 * Math.log2(hz / 440));
-              if (midi >= 21 && midi <= 108) {
-                peaks.push({ midi, amp: v });
-              }
+              if (midi >= 21 && midi <= 108) peaks.push({ midi, amp: v });
             }
           }
         }
@@ -1462,7 +1430,6 @@
     audioRafId = requestAnimationFrame(detectLoop);
   }
 
-  // 文件导入事件
   fileInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1623,7 +1590,7 @@
 
   demoBtn.addEventListener("click", startDemo);
 
-  // ==================== AI 输出时自动弹出，完成自动缩回 ====================
+  // ==================== AI 输出自动弹出 ====================
   let wasGenerating = false;
   function isGenerating() {
     if (document.body.dataset.generating === "true") return true;
@@ -1646,7 +1613,6 @@
       fab.classList.remove("pn-pulse");
       stopDemo();
       if (trackMode !== "midi" || !trackPlaying) {
-        // 输出结束自动停止曲目，避免后台吵
         if (trackMode !== "none") stopPlayback();
       }
     }
