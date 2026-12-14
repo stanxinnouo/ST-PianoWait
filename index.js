@@ -400,7 +400,7 @@
     return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
   }
 
-  // ==================== 音频引擎（确保移动端真正解锁发声） ====================
+  // ==================== 音频引擎 ====================
   let audioCtx = null;
   let masterGain = null;
   let sustainOn = false;
@@ -434,7 +434,6 @@
     }
   }
 
-  // 全局首次触摸/点击解锁音频
   function unlockAudioOnGesture() {
     const ctx = ensureAudio();
     if (ctx && ctx.state === "suspended") {
@@ -448,7 +447,6 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  // 等 context running 后再排音符，避免挂起时排程失效
   function playNoteRaw(midi, velocity = 0.86) {
     const ctx = ensureAudio();
     if (!ctx) return;
@@ -485,7 +483,6 @@
       outGain.gain.exponentialRampToValueAtTime(0.32 * vel, now + dur * 0.3);
       outGain.gain.exponentialRampToValueAtTime(0.08 * vel, now + dur);
 
-      // 明亮钢琴感：起音高切，衰减自然保留高频
       const lp = ctx.createBiquadFilter();
       lp.type = "lowpass";
       const startCut = Math.min(17500, Math.max(7500, freq * 15 + 2600));
@@ -496,7 +493,6 @@
 
       const nodesToStop = [];
 
-      // 三根主弦微失谐
       const detunes = [-3.0, 0.4, 3.6];
       const mainTypes = ["triangle", "sine", "triangle"];
       const mainGains = [0.45, 0.5, 0.28];
@@ -513,7 +509,6 @@
         nodesToStop.push(osc);
       });
 
-      // 亮泛音
       const partials = [
         { m: 2, g: 0.28, det: 2.0, d: 0.55 },
         { m: 3, g: 0.20, det: -1.5, d: 0.42 },
@@ -539,7 +534,6 @@
         osc.stop(now + Math.max(0.14, p.d * 2.2));
       });
 
-      // 锤击清脆起音
       try {
         const carrier = ctx.createOscillator();
         const mod = ctx.createOscillator();
@@ -568,7 +562,6 @@
         mod.stop(now + 0.12);
       } catch (e) {}
 
-      // 击弦瞬态噪声
       try {
         const noiseLen = Math.floor(ctx.sampleRate * 0.022);
         const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
@@ -592,7 +585,6 @@
         noiseSrc.start(now);
       } catch (e) {}
 
-      // 简单但立体的空间延音（避免移动 WebView 不支持 Convolver 导致无声）
       try {
         const delay = ctx.createDelay(0.6);
         delay.delayTime.value = 0.085;
@@ -657,7 +649,7 @@
     sustainedVoices.clear();
   }
 
-  // ==================== UI 构建 ====================
+  // ==================== UI ====================
   injectStyle();
 
   const root = document.createElement("div");
@@ -686,7 +678,7 @@
             </label>
             <button class="pn-btn" id="pn-play-btn" title="播放/暂停曲目">▶</button>
             <button class="pn-btn" id="pn-auto-btn" title="自动发声开关">发声:开</button>
-            <button class="pn-btn" id="pn-demo-btn" title="内置小曲">小曲</button>
+            <button class="pn-btn" id="pn-demo-btn" title="Una Mattina">Una Mattina</button>
           </div>
         </div>
         <div class="pn-progress-wrap"><div class="pn-progress-bar" id="pn-progress-bar"></div></div>
@@ -736,7 +728,7 @@
   const trackInfo = root.querySelector("#pn-track-info");
   const targetNotesEl = root.querySelector("#pn-target-notes");
 
-  // ==================== 位置记忆 + 面板永远夹在屏内 ====================
+  // ==================== 位置与面板定位 ====================
   const POS_KEY = "st-piano-fab-pos-v4";
 
   function clampPos(left, top) {
@@ -772,7 +764,6 @@
     updatePanelPlacement();
   });
 
-  // 关键修复：把面板绝对坐标夹在屏幕 4 边内，不管苹果放哪都能打开在屏内
   function updatePanelPlacement() {
     if (root.classList.contains("pn-collapsed")) return;
     try {
@@ -815,7 +806,7 @@
     }
   }
 
-  // ==================== 轻点打开 + 拖动移动（不互相吞） ====================
+  // ==================== 拖动与轻点 ====================
   let dragState = null;
   let suppressClick = false;
 
@@ -880,7 +871,7 @@
     setCollapsed(true);
   });
 
-  // ==================== 高亮与键盘渲染 ====================
+  // ==================== 键盘渲染 ====================
   function syncTargetHighlights() {
     keyElems.forEach(k => {
       const isTarget = activeTargets.has(k.midi);
@@ -995,7 +986,7 @@
   renderPresets();
   renderKeyboard();
 
-  // ==================== 多指触控弹奏（去掉 preventDefault 避免锁死音频） ====================
+  // ==================== 弹奏触控 ====================
   const pointerMap = new Map();
 
   function getMidiAtPoint(x, y) {
@@ -1561,48 +1552,177 @@
     autoBtn.classList.toggle("pn-active", !autoSound);
   });
 
-  // ==================== 内置小曲 ====================
+  // ==================== 内置小曲：Una Mattina ====================
   let demoTimer = null;
+  let demoRaf = null;
   let demoRunning = false;
-  const DEMO_MELODY = [
-    60, 60, 67, 67, 69, 69, 67,
-    65, 65, 64, 64, 62, 62, 60,
-    60, 64, 67, 72, 71, 69, 67,
-    65, 64, 62, 60, 62, 64, 67, 65, 64
+
+  const UNA_STEP = 0.38;
+  const UNA_TOTAL_BARS = 10;
+  const UNA_TOTAL_DUR = UNA_TOTAL_BARS * 8 * UNA_STEP;
+
+  const LH = {
+    Dm: [38, 45, 50, 53, 57, 53, 50, 45],
+    Bb: [34, 41, 46, 50, 53, 50, 46, 41],
+    F:  [41, 48, 53, 57, 60, 57, 53, 48],
+    C:  [36, 43, 48, 52, 55, 52, 48, 43]
+  };
+
+  const UNA_RH_BARS = [
+    [
+      [69, 0.0, 1.5], [67, 1.5, 0.5], [65, 2.0, 0.5], [64, 2.5, 0.5],
+      [65, 3.0, 0.5], [62, 3.5, 0.5], [64, 4.0, 0.5], [61, 4.5, 0.5], [62, 5.0, 2.4]
+    ],
+    [
+      [74, 0.0, 1.5], [72, 1.5, 0.5], [70, 2.0, 0.5], [69, 2.5, 0.5],
+      [70, 3.0, 0.5], [67, 3.5, 0.5], [69, 4.0, 0.5], [65, 4.5, 0.5], [67, 5.0, 2.4]
+    ],
+    [
+      [72, 0.0, 1.5], [70, 1.5, 0.5], [69, 2.0, 0.5], [67, 2.5, 0.5],
+      [69, 3.0, 0.5], [65, 3.5, 0.5], [67, 4.0, 0.5], [64, 4.5, 0.5], [65, 5.0, 2.4]
+    ],
+    [
+      [67, 0.0, 1.5], [65, 1.5, 0.5], [64, 2.0, 0.5], [62, 2.5, 0.5],
+      [64, 3.0, 0.5], [60, 3.5, 0.5], [62, 4.0, 0.5], [59, 4.5, 0.5], [60, 5.0, 2.4]
+    ]
   ];
+
+  const UNA_MATTINA_EVENTS = [];
+  const unaChordSeq = ["Dm", "Bb", "F", "C", "Dm", "Bb", "F", "C", "Dm", "Bb"];
+
+  unaChordSeq.forEach((ch, barIdx) => {
+    const barStart = barIdx * 8 * UNA_STEP;
+
+    const lhNotes = LH[ch];
+    lhNotes.forEach((m, stepIdx) => {
+      UNA_MATTINA_EVENTS.push({
+        midi: m,
+        t: barStart + stepIdx * UNA_STEP,
+        dur: UNA_STEP * 0.92,
+        vel: 0.56,
+        highlight: false
+      });
+    });
+
+    if (barIdx >= 2) {
+      const rhPattern = UNA_RH_BARS[(barIdx - 2) % 4];
+      rhPattern.forEach(([m, pos, len]) => {
+        UNA_MATTINA_EVENTS.push({
+          midi: m,
+          t: barStart + pos * UNA_STEP,
+          dur: len * UNA_STEP,
+          vel: 0.86,
+          highlight: true
+        });
+      });
+
+      if (barIdx >= 6) {
+        rhPattern.forEach(([m, pos, len]) => {
+          const inner = m - 3 >= 48 ? m - 3 : m - 4;
+          UNA_MATTINA_EVENTS.push({
+            midi: inner,
+            t: barStart + pos * UNA_STEP,
+            dur: len * UNA_STEP * 0.9,
+            vel: 0.46,
+            highlight: false
+          });
+        });
+      }
+    }
+  });
 
   function stopDemo() {
     demoRunning = false;
     if (demoTimer) { clearTimeout(demoTimer); demoTimer = null; }
+    if (demoRaf) { cancelAnimationFrame(demoRaf); demoRaf = null; }
+    if (demoBtn) demoBtn.classList.remove("pn-active");
     setTargets([]);
+    if (progressBar) progressBar.style.width = "0%";
   }
 
   function startDemo() {
-    ensureAudio();
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+
     if (demoRunning) {
       stopDemo();
-      demoBtn.classList.remove("pn-active");
+      trackInfo.textContent = "未导入曲目（支持 MIDI / MP3 / 文本音符）";
       return;
     }
+
     stopPlayback();
+    ensureAudio();
+
     demoRunning = true;
     demoBtn.classList.add("pn-active");
-    let i = 0;
-    const step = 330;
-    function tick() {
-      if (!demoRunning) return;
-      const m = DEMO_MELODY[i % DEMO_MELODY.length];
-      i++;
-      setTargets([m]);
-      playNoteRaw(m, 0.82);
-      setTimeout(() => {
-        const v = allVoices.get(m);
-        if (v) { v.stop(false); allVoices.delete(m); }
-        if (demoRunning) setTargets([]);
-      }, 240);
-      demoTimer = setTimeout(tick, step);
+    trackInfo.textContent = "正在弹奏：Una Mattina（点击 Una Mattina 可停止）";
+
+    if (currentPresetIdx !== 3) {
+      currentPresetIdx = 3;
+      renderPresets();
+      renderKeyboard();
     }
-    tick();
+
+    let loopStart = performance.now() / 1000;
+    const fired = new Set();
+    const soundingTimers = new Set();
+
+    function clearSounding() {
+      soundingTimers.forEach(t => clearTimeout(t));
+      soundingTimers.clear();
+      allVoices.forEach((v) => {
+        try { v.stop(true); } catch (e) {}
+      });
+      allVoices.clear();
+      sustainedVoices.clear();
+    }
+
+    function loop() {
+      if (!demoRunning) return;
+
+      const now = (performance.now() / 1000) - loopStart;
+
+      if (now >= UNA_TOTAL_DUR) {
+        loopStart = performance.now() / 1000;
+        fired.clear();
+        clearSounding();
+        demoRaf = requestAnimationFrame(loop);
+        return;
+      }
+
+      const targets = [];
+
+      UNA_MATTINA_EVENTS.forEach((ev, idx) => {
+        if (ev.highlight && now >= ev.t - 0.07 && now <= ev.t + Math.max(0.2, ev.dur)) {
+          if (!targets.includes(ev.midi)) targets.push(ev.midi);
+        }
+
+        if (!fired.has(idx) && now >= ev.t) {
+          fired.add(idx);
+          playNoteRaw(ev.midi, ev.vel);
+
+          const holdMs = Math.max(110, (ev.dur + 0.32) * 1000);
+          const tm = setTimeout(() => {
+            soundingTimers.delete(tm);
+            const v = allVoices.get(ev.midi);
+            if (v) {
+              v.stop(false);
+              allVoices.delete(ev.midi);
+            }
+          }, holdMs);
+          soundingTimers.add(tm);
+        }
+      });
+
+      setTargets(targets.slice(0, 4));
+      if (progressBar) {
+        progressBar.style.width = `${Math.min(100, (now / UNA_TOTAL_DUR) * 100)}%`;
+      }
+
+      demoRaf = requestAnimationFrame(loop);
+    }
+
+    demoRaf = requestAnimationFrame(loop);
   }
 
   demoBtn.addEventListener("click", startDemo);
